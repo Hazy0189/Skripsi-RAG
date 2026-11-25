@@ -2,8 +2,8 @@
   {
     "cve_id": "CVE-2021-44228",
     "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2021-44228",
-    "retrieved_at": "2026-10-27T01:08:57.276866+00:00",
-    "sha256": "6ca4a68f32a75976fcc3b27ddf81c1b0d7fc60c45d0f075b21ffd24c6192d7ce",
+    "retrieved_at": "2026-11-25T10:10:48.599726+00:00",
+    "sha256": "8c7284c54463ea4e6690a6b0c4e312fc86f651e2babb82f5f91256bf037ed6db",
     "file": "CVE-2021-44228.json",
     "metric_families": [
       "cvssMetricV2",
@@ -16,8 +16,8 @@
   {
     "cve_id": "CVE-2023-44487",
     "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2023-44487",
-    "retrieved_at": "2026-10-27T01:09:04.580246+00:00",
-    "sha256": "79bd56607017c22961d33fdb7e5a1c7781134673c268ce5fd09b3f5af1ba7898",
+    "retrieved_at": "2026-11-25T10:10:48.616387+00:00",
+    "sha256": "801465007bb372a1f1359496b63dfd9e7b785f9d2f2610d88c86b4db7522d0cb",
     "file": "CVE-2023-44487.json",
     "metric_families": [
       "cvssMetricV31",
@@ -29,8 +29,8 @@
   {
     "cve_id": "CVE-2024-3094",
     "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2024-3094",
-    "retrieved_at": "2026-10-27T01:09:11.475385+00:00",
-    "sha256": "81f1e4ac7178c30e236f0f90f10b0c5ccbf5397c49cc717ab72e909559ca1932",
+    "retrieved_at": "2026-11-25T10:10:48.634095+00:00",
+    "sha256": "3ccb672a394ef75a317d26b263f051bf06ce93058357eaac0d34d41340b03b29",
     "file": "CVE-2024-3094.json",
     "metric_families": [
       "cvssMetricV31",
@@ -42,8 +42,8 @@
   {
     "cve_id": "CVE-1999-0095",
     "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-1999-0095",
-    "retrieved_at": "2026-10-27T01:09:18.243674+00:00",
-    "sha256": "7daa7d25c73871dc3ed8ef3e95b00685a3369d0c28ddf04bf3b785f6ffaec538",
+    "retrieved_at": "2026-11-25T10:10:48.634095+00:00",
+    "sha256": "1b9aefb0b73eebd51a62a74324f1ae11027ec4759f0cb91c5adad58d42aeb270",
     "file": "CVE-1999-0095.json",
     "metric_families": [
       "cvssMetricV2"
@@ -54,8 +54,8 @@
   {
     "cve_id": "CVE-2026-99999",
     "source_url": "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=CVE-2026-99999",
-    "retrieved_at": "2026-10-27T01:09:25.160828+00:00",
-    "sha256": "ea0fe6154e0d53373f64c6bc59881c0c6f6cb1d002539b844178d836c9d5143b",
+    "retrieved_at": "2026-11-25T10:10:48.650257+00:00",
+    "sha256": "f744708cad43e5633974ca007994bfe0efcabec05500c8237972b46653d85a57",
     "file": "CVE-2026-99999.json",
     "metric_families": [
       "cvssMetricV31",

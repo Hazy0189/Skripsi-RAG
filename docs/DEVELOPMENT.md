@@ -15,10 +15,11 @@ git diff --check
 git status --short
 ```
 
-Four existing tests require public NVD snapshot fixtures that are absent under
-`tests/fixtures/`. This reorganization does not fabricate those archived inputs
-or their hashes. Other tests use offline fakes/temporary directories; they are
-not an empirical accuracy evaluation.
+Public NVD snapshot fixtures are bundled under `tests/fixtures/nvd/`, attributed
+in `source_metadata.json`. They were re-fetched on 2026-11-25 because NVD record
+updates changed the originally recorded hashes; the refreshed hashes were
+verified against the new raw responses. Other tests use offline
+fakes/temporary directories; they are not an empirical accuracy evaluation.
 
 ## Dependencies
 

@@ -100,8 +100,10 @@ older policy used for baseline comparisons.
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Four existing tests require archived NVD fixtures that are not currently bundled;
-see [Development](docs/DEVELOPMENT.md). Mocked tests and live engineering checks
+Five public NVD snapshot fixtures are bundled under `tests/fixtures/nvd/` with
+provenance in `source_metadata.json` (re-fetched 2026-11-25; NVD record updates
+changed the recorded hashes, so hashes were refreshed against the new responses).
+Mocked tests and live engineering checks
 are not expert validation. The E0–E3 experiment infrastructure still requires
 independent expert labels, relevance annotations, frozen splits and reviewed
 priority weights before making scientific improvement claims.
