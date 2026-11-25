@@ -7,17 +7,19 @@ _ASSESSMENT_STATUSES = {"complete", "failed", "blocked", "not_applicable", "need
 
 
 def run_va_batch(report, target_assets, assets, *, api_key="", model=None,
-                 context_store=None, cloud_consent=False, relevance_threshold=0.15,
-                 top_k=3, fetcher=None, assessor=None, on_progress=None):
+                  context_store=None, cloud_consent=False, provider="gemini",
+                  relevance_threshold=0.15,
+                  top_k=3, fetcher=None, assessor=None, on_progress=None):
     """Assess each distinct target/component/asset/CVE; keep every occurrence.
 
     Acunetix finding data remains local provenance, never LLM input. Scanner
     scores never substitute NVD metrics or confirm software applicability.
     Adapter failures retain exception classes, not credential-bearing messages.
+    A local provider ("ollama") requires no cloud consent.
     """
     actionable = any(f["import_status"] == "ready" and f["cve_ids"]
                      and assets.get(target_assets.get(f["target"])) for f in report["findings"])
-    if actionable and cloud_consent is not True:
+    if actionable and provider == "gemini" and cloud_consent is not True:
         raise ValueError("Explicit cloud consent is required before batch analysis.")
     from skripsi_rag.nvd_client import fetch_cve_from_nvd
     from skripsi_rag.pipeline import run_assessment
@@ -77,6 +79,7 @@ def run_va_batch(report, target_assets, assets, *, api_key="", model=None,
                 try:
                     assessment = assessor(nvd, asset, api_key=api_key,
                         experiment_id="E3", context_store=context_store, model=model or DEFAULT_MODEL,
+                        provider=provider,
                         relevance_threshold=relevance_threshold, top_k=top_k, cloud_consent=True)
                     if (not isinstance(assessment, Mapping)
                             or not isinstance(assessment.get("status"), str)

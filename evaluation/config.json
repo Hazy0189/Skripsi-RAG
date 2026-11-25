@@ -1,6 +1,7 @@
 {
   "experiments": ["E0"],
   "model": "gemini-2.5-flash",
+  "provider": "gemini",
   "embedding_model": "all-MiniLM-L6-v2",
   "top_k": 3,
   "relevance_threshold": 0.15,

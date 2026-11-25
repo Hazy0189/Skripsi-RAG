@@ -301,7 +301,7 @@ def _ready_analysis(monkeypatch, justification="Assessment uses selected asset e
             "nvd_cvss_source": "nvd@nist.gov", "cvss_version": "3.1",
         }, "Fixture NVD snapshot"
 
-    def analyze(api_key, cve_desc, original_vector, asset_context, model):
+    def analyze(api_key, cve_desc, original_vector, asset_context, model, provider="gemini"):
         description, vector, context = cve_desc, original_vector, asset_context
         calls["model"].append({"description": description, "vector": vector, "context": context, "model": model})
         evidence_id = context["retrieved_evidence"][0]["evidence_id"] if context["retrieved_evidence"] else context["asset_evidence_id"]

@@ -18,6 +18,7 @@ EXPERIMENTS = ("E0", "E1", "E2", "E3")
 class ExperimentConfig:
     experiments: tuple[str, ...] = ("E0",)
     model: str = "gemini-3.1-flash-lite"
+    provider: str = "gemini"
     embedding_model: str = "all-MiniLM-L6-v2"
     top_k: int = 3
     relevance_threshold: float = 0.15
@@ -40,6 +41,8 @@ class ExperimentConfig:
             raise ValueError("relevance_threshold must be finite and between 0 and 1.")
         if self.temperature != 0:
             raise ValueError("Current LLM adapter supports temperature=0 only.")
+        if not isinstance(self.provider, str) or self.provider not in ("gemini", "ollama"):
+            raise ValueError("provider must be 'gemini' or 'ollama'.")
         if not isinstance(self.seed, int) or isinstance(self.seed, bool):
             raise ValueError("seed must be an integer; provider seed support is not assumed.")
 
@@ -67,7 +70,8 @@ def freeze_manifest(config: ExperimentConfig, path, *, input_paths=(), extra=Non
     canonical = json.dumps(config_data, sort_keys=True, separators=(",", ":"))
     versions = {}
     for name in ("cvss", "pydantic", "requests", "chromadb", "langchain-chroma",
-                 "langchain-core", "langchain-google-genai", "langchain-huggingface", "sentence-transformers"):
+                 "langchain-core", "langchain-google-genai", "langchain-huggingface",
+                 "langchain-ollama", "sentence-transformers"):
         try:
             versions[name] = importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError:

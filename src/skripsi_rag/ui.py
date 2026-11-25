@@ -15,7 +15,7 @@ from skripsi_rag.rag_retrieval import (
     list_all_assets,
     update_asset_metadata,
 )
-from skripsi_rag.llm_assessment import DEFAULT_MODEL
+from skripsi_rag.llm_assessment import DEFAULT_MODEL, DEFAULT_OLLAMA_MODEL
 from skripsi_rag.va_import import parse_acunetix_csv, findings_preview, results_csv
 from skripsi_rag.va_batch import run_va_batch, batch_rows, case_history_record
 from skripsi_rag.asset_inventory import (
@@ -252,8 +252,17 @@ with st.sidebar:
     )
     with st.container(key="sidebar_settings"):
         with st.expander(":material/settings: Settings", expanded=False):
-            api_key = st.text_input("Gemini API Key", type="password", key="gemini_api_key")
-            model_name = st.text_input("Gemini model", value=DEFAULT_MODEL, key="gemini_model")
+            provider = st.selectbox(
+                "Model provider", ("gemini", "ollama"), key="llm_provider",
+                help="ollama runs locally: organizational context never leaves this machine and no API key is needed.",
+            )
+            if provider == "gemini":
+                api_key = st.text_input("Gemini API Key", type="password", key="gemini_api_key")
+                model_name = st.text_input("Gemini model", value=DEFAULT_MODEL, key="gemini_model")
+            else:
+                api_key = ""
+                model_name = st.text_input("Ollama model", value=DEFAULT_OLLAMA_MODEL, key="ollama_model")
+                st.caption("Requires a running local Ollama server; no cloud transfer of context.")
             confidence_threshold = st.slider(
                 "Retrieval relevance threshold", min_value=0.0, max_value=1.0,
                 value=DEFAULT_CONFIDENCE_THRESHOLD, step=0.05,
@@ -843,9 +852,11 @@ def _render_vulnerability_analysis():
     if submitted:
         eligible = any(f["import_status"] == "ready" and f["cve_ids"] and mapping.get(f["target"])
                        for f in report["findings"])
-        if eligible and not consent:
+        if eligible and provider == "gemini" and not consent:
             st.error("Explicit cloud consent is required before submitting organizational context to Gemini.")
-        elif eligible and (not api_key or not model_name.strip()):
+        elif eligible and provider == "ollama" and not model_name.strip():
+            st.error("Configure an Ollama model in Settings.")
+        elif eligible and provider == "gemini" and (not api_key or not model_name.strip()):
             st.error("Enter a Gemini API key and model in Settings.")
         else:
             # Re-read exact IDs before analysis; do not trust a stale inventory preview.
@@ -862,7 +873,7 @@ def _render_vulnerability_analysis():
                 st.session_state.analysis_result = None
                 st.session_state.analysis_record = None
                 st.session_state.va_batch = run_va_batch(report, mapping, exact_assets,
-                    api_key=api_key, model=model_name.strip(), context_store=context_store,
+                    api_key=api_key, model=model_name.strip(), provider=provider, context_store=context_store,
                     cloud_consent=consent, relevance_threshold=confidence_threshold, top_k=DEFAULT_TOP_K,
                     on_progress=lambda done, total: progress.progress(done / total, text=f"Processed {done}/{total} findings"))
                 st.session_state.pop("va_case_select", None)

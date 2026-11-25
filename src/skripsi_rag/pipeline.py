@@ -19,7 +19,7 @@ from collections.abc import Mapping
 from skripsi_rag.asset_inventory import collect_asset_cpes, inventory_is_verified
 from skripsi_rag.cve_applicability import determine_applicability
 from skripsi_rag.cvss_engine import build_environmental_vector, calculate_cvss, validate_base_vector
-from skripsi_rag.llm_assessment import DEFAULT_MODEL, ContextualAssessment, analyze_with_llm
+from skripsi_rag.llm_assessment import DEFAULT_MODEL, DEFAULT_PROVIDER, ContextualAssessment, analyze_with_llm
 from skripsi_rag.organizational_priority import calculate_organizational_priority
 
 # Exclude labels, contact/IP data and arbitrary scenario payloads from model input.
@@ -60,7 +60,8 @@ def _hash(value) -> str:
 
 
 def run_assessment(nvd_data, asset_metadata, api_key: str = "", experiment_id: str = "E3",
-                   context_store=None, model: str = DEFAULT_MODEL, top_k: int = 3,
+                   context_store=None, model: str = DEFAULT_MODEL, provider: str = DEFAULT_PROVIDER,
+                   top_k: int = 3,
                    relevance_threshold: float = 0.15, *, cloud_consent: bool = False,
                    scenario_id: str | None = None, run_id: str | None = None,
                    vector_override: str | None = None, override_reason: str = "",
@@ -72,7 +73,8 @@ def run_assessment(nvd_data, asset_metadata, api_key: str = "", experiment_id: s
     score is provisional. Not Applicable gates contextual assessment entirely.
     E1 never reads asset evidence for applicability or deterministic priority.
     E3 retrieval errors stop the run rather than silently becoming E2.
-    Callers must explicitly consent to sending minimized context to a cloud LLM.
+    Callers must explicitly consent to sending minimized context to a cloud LLM;
+    a local provider ("ollama") needs neither cloud consent nor an API key.
     Inject ``analyzer`` for offline contract tests; no model is called for E0.
     """
     if experiment_id not in {"E0", "E1", "E2", "E3"}:
@@ -86,6 +88,9 @@ def run_assessment(nvd_data, asset_metadata, api_key: str = "", experiment_id: s
     asset = {key: value for key, value in dict(asset_metadata or {}).items() if key in _ASSET_FIELDS}
     from skripsi_rag import llm_assessment
     from skripsi_rag import organizational_priority
+    provider_name = (provider or "").strip().lower()
+    if provider_name not in llm_assessment.SUPPORTED_PROVIDERS:
+        raise ValueError("provider must be gemini or ollama.")
     prompt = getattr(llm_assessment, "TEMPLATE", "")
     rubric_hash = hashlib.sha256(__import__("pathlib").Path(organizational_priority.__file__).read_bytes()).hexdigest()
     record = {
@@ -113,7 +118,7 @@ def run_assessment(nvd_data, asset_metadata, api_key: str = "", experiment_id: s
         "embedding_model": embedding_model if experiment_id == "E3" else None,
         "top_k": top_k if experiment_id == "E3" else None,
         "relevance_threshold": relevance_threshold if experiment_id == "E3" else None,
-        "llm_provider": "google_genai" if experiment_id != "E0" else None,
+        "llm_provider": provider_name if experiment_id != "E0" else None,
         "llm_model": model if experiment_id != "E0" else None,
         "temperature": 0 if experiment_id != "E0" else None,
         "prompt_version": getattr(llm_assessment, "PROMPT_VERSION", "sha256-addressed"),
@@ -153,9 +158,9 @@ def run_assessment(nvd_data, asset_metadata, api_key: str = "", experiment_id: s
         record["warnings"].append("nvd_score_differs_from_deterministic_base")
     if experiment_id == "E0":
         return finish("complete")
-    if cloud_consent is not True:
+    if provider_name == "gemini" and cloud_consent is not True:
         return finish("blocked", "cloud_consent_required", "privacy")
-    if analyzer is None and not api_key:
+    if analyzer is None and provider_name == "gemini" and not api_key:
         return finish("blocked", "api_key_required", "model")
 
     applicability = None
@@ -211,7 +216,7 @@ def run_assessment(nvd_data, asset_metadata, api_key: str = "", experiment_id: s
     record["model_input"] = model_input
     record["model_input_sha256"] = _hash(model_input)
     try:
-        raw = (analyzer or analyze_with_llm)(api_key=api_key, model=model, **model_input)
+        raw = (analyzer or analyze_with_llm)(api_key=api_key, model=model, provider=provider_name, **model_input)
     except Exception as exc:
         cause = exc.__cause__ or exc
         error_type = "schema_failure" if isinstance(cause, (ValueError, TypeError)) else "model_api_failure"

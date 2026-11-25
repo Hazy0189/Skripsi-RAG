@@ -115,9 +115,9 @@ def run_batch(scenarios, assets, snapshots_dir, output_dir, config: ExperimentCo
     """
     _validate_scenarios(scenarios, assets)
     needs_model = any(experiment != "E0" for experiment in config.experiments)
-    if needs_model and allow_cloud is not True:
-        raise PermissionError("E1-E3 require explicit --allow-cloud consent for cloud processing.")
-    if needs_model and analyzer is None and not api_key:
+    if needs_model and config.provider == "gemini" and allow_cloud is not True:
+        raise PermissionError("Cloud E1-E3 require explicit --allow-cloud consent for cloud processing.")
+    if needs_model and config.provider == "gemini" and analyzer is None and not api_key:
         raise ValueError("GOOGLE_API_KEY or GEMINI_API_KEY required; never supply it in config.")
     if not scenarios:
         raise ValueError("No scenarios supplied. No research data will be synthesized.")
@@ -157,6 +157,7 @@ def run_batch(scenarios, assets, snapshots_dir, output_dir, config: ExperimentCo
                 for experiment in config.experiments:
                     record = run_assessment(nvd, assets[scenario["asset_id"]], api_key=api_key,
                         experiment_id=experiment, context_store=context_store, model=config.model,
+                        provider=config.provider,
                         top_k=config.top_k, relevance_threshold=config.relevance_threshold,
                         cloud_consent=allow_cloud, scenario_id=scenario["scenario_id"], analyzer=analyzer,
                         retrieval_query=scenario.get("retrieval_query"), embedding_model=config.embedding_model,
@@ -188,16 +189,18 @@ def main(argv=None):
     parser.add_argument("--assets", required=True)
     parser.add_argument("--snapshots-dir", required=True)
     parser.add_argument("--output-dir", required=True)
-    parser.add_argument("--allow-cloud", action="store_true", help="Explicit consent to send minimized context to cloud LLM")
+    parser.add_argument("--allow-cloud", action="store_true",
+                        help="Explicit consent to send minimized context to a cloud LLM; not required for local providers")
     parser.add_argument("--document-store", help="E3 existing Chroma persistence directory")
     parser.add_argument("--labels", help="Optional external adjudicated JSONL, read AFTER predictions only")
     args = parser.parse_args(argv)
-    config = ExperimentConfig.from_json(args.config)
-    if any(e != "E0" for e in config.experiments) and not args.allow_cloud:
-        parser.error("E1-E3 require --allow-cloud; no model or data access attempted.")
     key = os.environ.get("GOOGLE_API_KEY") or os.environ.get("GEMINI_API_KEY", "")
-    if any(e != "E0" for e in config.experiments) and not key:
-        parser.error("GOOGLE_API_KEY or GEMINI_API_KEY is required.")
+    config = ExperimentConfig.from_json(args.config)
+    if any(e != "E0" for e in config.experiments) and config.provider == "gemini":
+        if not args.allow_cloud:
+            parser.error("Cloud E1-E3 require --allow-cloud; local providers do not.")
+        if not key:
+            parser.error("GOOGLE_API_KEY or GEMINI_API_KEY is required for cloud E1-E3.")
     store = open_document_store(args.document_store, config) if "E3" in config.experiments else None
     records = run_batch(read_jsonl(args.scenarios), load_assets(args.assets), args.snapshots_dir,
                         args.output_dir, config, allow_cloud=args.allow_cloud, api_key=key, context_store=store,

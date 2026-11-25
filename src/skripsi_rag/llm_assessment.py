@@ -23,6 +23,11 @@ from skripsi_rag.rag_retrieval import (
 
 # Model availability depends on the provider account.
 DEFAULT_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite")
+# gemini is cloud processing (consent required); ollama runs locally, no data leaves the machine.
+DEFAULT_PROVIDER = os.environ.get("LLM_PROVIDER", "gemini").strip().lower()
+DEFAULT_OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "llama3.1")
+OLLAMA_BASE_URL = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")
+SUPPORTED_PROVIDERS = ("gemini", "ollama")
 PROMPT_VERSION = "contextual-requirements-v2.0"
 
 # Exclude stored CIA baselines, expert labels, scores and contact data.
@@ -285,9 +290,15 @@ final organizational priority is calculated by explicit organizational policy.
 """
 
 
-def _build_llm(api_key: str, model: str) -> ChatGoogleGenerativeAI:
-    return ChatGoogleGenerativeAI(model=model, google_api_key=api_key, temperature=0,
-                                 timeout=60, max_retries=1)
+def _build_llm(api_key: str, model: str, provider: str = DEFAULT_PROVIDER):
+    provider = (provider or "").strip().lower()
+    if provider == "gemini":
+        return ChatGoogleGenerativeAI(model=model, google_api_key=api_key, temperature=0,
+                                      timeout=60, max_retries=1)
+    if provider == "ollama":
+        from langchain_ollama import ChatOllama
+        return ChatOllama(model=model, temperature=0, base_url=OLLAMA_BASE_URL)
+    raise ValueError("Unsupported provider; use gemini or ollama")
 
 
 def analyze_with_llm(
@@ -296,8 +307,13 @@ def analyze_with_llm(
     original_vector: str,
     asset_context: Dict[str, Any],
     model: str = DEFAULT_MODEL,
+    provider: str = DEFAULT_PROVIDER,
 ) -> ContextualAssessment:
-    """Keep the existing call API, but enforce sanitized inputs and real citations."""
+    """Keep the existing call API, but enforce sanitized inputs and real citations.
+
+    provider="ollama" keeps organizational context on the local machine; only
+    provider="gemini" is cloud processing that requires explicit consent upstream.
+    """
     try:
         # E1 has no asset evidence; do not invent an asset to satisfy the schema.
         context = {} if asset_context == {} else build_model_context(asset_context)
@@ -305,10 +321,12 @@ def analyze_with_llm(
             raise ValueError("CVE description and NVD vector must be text")
         if not isinstance(model, str) or not model.strip():
             raise ValueError("Configure a valid model identifier")
+        if not isinstance(provider, str) or provider.strip().lower() not in SUPPORTED_PROVIDERS:
+            raise ValueError("Configure a supported provider (gemini or ollama)")
         prompt = ChatPromptTemplate.from_messages([
             ("system", TEMPLATE), ("human", "{assessment_input}"),
         ])
-        structured_llm = _build_llm(api_key, model).with_structured_output(ContextualAssessment)
+        structured_llm = _build_llm(api_key, model, provider).with_structured_output(ContextualAssessment)
         result = (prompt | structured_llm).invoke({"assessment_input": json.dumps({
             "cve_description": cve_desc[:20000], "original_nvd_vector": original_vector,
             "organizational_context": context,

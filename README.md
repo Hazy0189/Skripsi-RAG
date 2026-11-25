@@ -45,7 +45,10 @@ loads only the public synthetic inventory; document-RAG assessment additionally
 requires authorized organizational context. For the local Orion package, custom
 sources, Docker, Linux commands and runtime configuration, see [Setup](docs/SETUP.md).
 Enter the Gemini API key in UI Settings and provide cloud consent before a live
-assessment. Open [http://localhost:8501](http://localhost:8501).
+assessment. Alternatively, select the **ollama** provider in Settings to run the
+assessment with a local Ollama model: organizational context never leaves the
+machine and no cloud consent is required. Open
+[http://localhost:8501](http://localhost:8501).
 
 With Docker Desktop/Engine and Compose, an inventory-only demo is:
 
@@ -87,8 +90,9 @@ older policy used for baseline comparisons.
 - [Development, dependency updates and GitHub preparation](docs/DEVELOPMENT.md)
 - [Data layout and private inputs](data/README.md)
 - [Research scope](docs/RESEARCH_SCOPE.md), [methodology](docs/METHODOLOGY.md),
-  [limitations](docs/LIMITATIONS.md)
-- [Asset Schema v2](docs/ASSET_SCHEMA_V2.md) and [priority rubric](docs/PRIORITY_RUBRIC.md)
+  [limitations](docs/LIMITATIONS.md), [progress report](docs/PROGRESS_REPORT.md)
+- [Asset Schema v2](docs/ASSET_SCHEMA_V2.md), [priority rubric](docs/PRIORITY_RUBRIC.md)
+  and [annotation instrument](docs/ANNOTATION_INSTRUMENT.md)
 
 ## Tests and research status
 

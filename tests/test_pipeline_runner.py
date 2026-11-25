@@ -136,7 +136,8 @@ def test_e1_real_analyze_boundary_accepts_no_context_but_rejects_fake_evidence(m
                 return prediction(no_context=not has_invented_citation)
             return RunnableLambda(respond)
 
-    monkeypatch.setattr(llm_assessment, "_build_llm", lambda api_key, model: OfflineStructuredProvider())
+        monkeypatch.setattr(llm_assessment, "_build_llm",
+                            lambda api_key, model, provider="gemini": OfflineStructuredProvider())
     result = run_assessment(NVD, ASSET, experiment_id="E1", cloud_consent=True,
                             api_key="offline-fixture-not-a-real-key")
     assert seen  # Exercise the prompt adapter rather than injecting an assessment result.
