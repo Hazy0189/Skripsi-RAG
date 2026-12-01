@@ -6,6 +6,13 @@ entry points in `scripts/`, and research batch/evaluation tooling in `evaluation
 Run `uv sync` after cloning or changing package/dependency configuration; do not
 rely on root-level Python-module imports or manual `PYTHONPATH` changes.
 
+## Environment provenance
+
+2026-12-01: fresh `.venv` rebuilt on Windows with uv 0.13.9 via `uv sync --locked`
+(Python 3.12.14 from `.python-version`; 149 packages resolved). Full offline suite:
+402 passed, 11 subtests. ChromaDB collections unchanged. Earlier validation runs
+before this date used an environment built the same way on 2026-11-18.
+
 ## Checks
 
 ```powershell
